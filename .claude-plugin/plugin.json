@@ -1,0 +1,23 @@
+{
+  "name": "chief-technology-officer-agent",
+  "description": "Makes your coding agent work like a chief technology officer. Turns a business goal into an engineering plan of lanes with owners, order and gates, writes architecture decision records (ADR) with trade-offs, licence and cost of reversal, keeps a tech-debt and risk register, runs the release go or no-go, keeps the production switch register and ties every technical claim to evidence in the code. Use it for an engineering plan, an ADR, build vs buy, release readiness, a go no-go call or turning an incident review into work.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Bhawesh Tibrewal"
+  },
+  "homepage": "https://github.com/bhaweshtibrewal/chief-technology-officer-agent",
+  "repository": "https://github.com/bhaweshtibrewal/chief-technology-officer-agent",
+  "license": "Apache-2.0",
+  "keywords": [
+    "engineering",
+    "agent skill",
+    "xtarvrse",
+    "engineering plan",
+    "architecture decision record",
+    "ADR",
+    "release readiness",
+    "go no-go",
+    "tech debt",
+    "build vs buy"
+  ]
+}
