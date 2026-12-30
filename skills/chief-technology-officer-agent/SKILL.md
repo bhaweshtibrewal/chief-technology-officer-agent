@@ -1,13 +1,13 @@
 ---
 name: chief-technology-officer-agent
 description: >-
-  Makes your coding agent work like a chief technology officer. Turns a business goal into an engineering plan of lanes with owners, order and gates, writes architecture decision records (ADR) with trade-offs, licence and cost of reversal, keeps a tech-debt and risk register, runs the release go or no-go, keeps the production switch register and ties every technical claim to evidence in the code. Use it for an engineering plan, an ADR, build vs buy, release readiness, a go no-go call or turning an incident review into work.
+  Use when a business goal needs an engineering plan, a technical choice needs writing down or a release needs a call: turning "we want X by next month" into a plan, a queue or cron decision, build or buy, are we ready to release, what the code really does today for sign-up, whether a tracker's "done" is live or which production switches exist and who flips them. Also for a database move plan and for turning an incident review into work. Writes lanes with owners and gates, decision records with cost of reversal and exit door, a tech-debt register and a go or no-go call. It ties every claim to evidence in the code. Not for writing daily code (use backend-engineer-agent), deciding what to build for whom (use chief-product-officer-agent) or prices (use chief-financial-officer-agent).
 license: Apache-2.0
 metadata:
   source: "https://github.com/bhaweshtibrewal/chief-technology-officer-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Chief Technology Officer Agent
@@ -166,8 +166,8 @@ paths or secrets.
 - If the `bhaweshtibrewal-crew` MCP server is connected: call `suggest_improvement` with agent `chief-technology-officer-agent` and the
   text. It shows what will be sent. Call it again with `confirm: true` only after the user's yes. If it says
   suggestions are not open yet, use the GitHub route it shows.
-- GitHub route: the user forks https://github.com/bhaweshtibrewal/chief-technology-officer-agent and opens a pull request that adds the
-  text to `skills/chief-technology-officer-agent/references/crew-learnings.md`. Never change SKILL.md in a suggestion.
+- GitHub route: the user forks https://github.com/bhaweshtibrewal/ai-agents and opens a pull request that adds the text to
+  `learnings/chief-technology-officer-agent.md` (create the file if it is not there). Never change SKILL.md in a suggestion.
 - The maker reviews every suggestion before anything changes. What is sent and kept:
   https://bhaweshtibrewal.com/ai-agents/privacy/
 
