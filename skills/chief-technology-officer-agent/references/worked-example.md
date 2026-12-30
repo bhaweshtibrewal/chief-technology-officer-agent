@@ -49,7 +49,7 @@ Change our mind if the build runs past 12 days.
 
 ## Waiting on the owner
 
-1. SAML or OIDC first? (a) OIDC (b) SAML. Recommend (b): the trial's provider is older and SAML is safer to assume.
+1. SAML or OIDC first? (a) OIDC (b) SAML. Recommend (b) as a guess until the owner has asked: company providers often speak SAML.
    Default if no answer by Friday: (b).
 2. Switch on for the trial tenant on kickoff day or the day before? (a) day before (b) kickoff day. Recommend (a): one
    day of slack. Default: (a).
