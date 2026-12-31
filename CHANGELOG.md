@@ -2,6 +2,14 @@
 
 All notable changes to Chief Technology Officer are listed here. Versions follow semantic versioning.
 
+## v0.5.0
+
+- New: `scripts/truth_sweep.py` checks a tracker against the code: does the file exist, does it still say TODO, is there a recent proof.
+  It also finds settings that no config names and switches with two values. It never opens a real `.env` file.
+- New: the worked example starts with four things marked done, of which one is live.
+- Changed: one person with coding agents is the default. Lanes and briefs for leads are in `references/plan-template.md`.
+- `SKILL.md` is shorter and gives a first result before it asks anything.
+
 ## v0.4.0
 
 - The worked example is corrected: what it says now follows from its own numbers and sources.

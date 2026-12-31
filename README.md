@@ -11,7 +11,7 @@
 
 Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
-<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.4.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/chief-technology-officer-agent/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
+<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.5.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/chief-technology-officer-agent/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
@@ -20,6 +20,22 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 </div>
 
 **Chief Technology Officer Agent** is a free, open-source AI agent skill. It turns a business goal into an engineering plan with owners and gates, makes architecture calls and runs release go or no-go checks. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
+
+**Your tracker says done. Is it?** Coding agents say it early. A small script reads the tracker and the code:
+
+```text
+$ python3 scripts/truth_sweep.py --repo scripts/sample-app --tracker scripts/sample-app/tracker.md --today 2026-03-31
+PROVEN LIVE    Card payment (line 5)
+CODE ONLY      Export of orders (line 7)
+               - api/export.ts still says TODO, placeholder or the like on line 2
+NO EVIDENCE    Delete my account (line 8)
+               - api/delete.ts does not exist
+  SAME SWITCH, TWO VALUES  CHARGING_ON: on in .env.example, off in wrangler.toml
+```
+
+Shortened, from an invented shop app. The last line is the kind nobody sees: the nightly job never charges and nothing shows an error.
+It never opens a real `.env` file and prints names only. It does not open links and does not see settings typed into a host's page.
+Run it inside `skills/chief-technology-officer-agent/`.
 
 ## What it does
 
@@ -60,21 +76,18 @@ A shortcut becomes a register row with its impact, cost now, cost later and a re
 <details>
 <summary><b>Everything it does, in full</b></summary>
 
-The Chief Technology Officer agent turns goals into plans and keeps every technical claim honest.
+The Chief Technology Officer agent says what is true in the code and what to do next.
 
-1. **What is true today.** Each line has a source: a path with a line number or a dated record.
-2. **Engineering plan.** Lanes with one owner, their own files, an order and a gate. Security, money, migration and
-   legal work get their own lanes.
-3. **Decision records.** Options, trade-offs, licence, exit door, cost to run at 10x and cost of reversal.
-4. **Tech-debt and risk register.** A running list with impact, cost now versus later, owner and review date.
-5. **Go or no-go.** Every release line green with evidence, or no-go with the shortest path to go.
-6. **Switch register and truth sweep.** Every production switch tracked, every "done" claim re-checked.
-7. **Incident follow-through.** Blameless review actions from the reliability lead turned into lanes.
-8. **Licence limits.** Model and weight licences are checked for territory and field limits before a model is listed.
-9. **Self-setup.** On first use it reads `.crew/profile.md` and `.crew/chief-technology-officer-agent.md`, detects
-   what it can and asks at most 5 questions with defaults (never a secret, never over your edits).
+1. **Truth sweep.** Proven live, code only or no evidence for each finished item, checked by a script.
+2. **Settings check.** Names the code reads that no config sets, and switches that hold two values.
+3. **Go or no-go.** A checklist where one red line is a no-go, with the shortest way out.
+4. **A goal cut to a week.** What is true today, the riskiest unknown first and how to undo each step.
+5. **Decision records.** Options with cost, cost to undo, exit door and cost at ten times the use.
+6. **How it really works.** A path through the code with file and line.
+7. **Switch register.** What each switch does, its safe value and what breaks.
+8. **Plans for more than one builder.** Lanes that never write the same file, with gates.
 
-A worked invented plan for adding SSO ships in `references/worked-example.md`.
+It writes plans and calls. It does not push, apply or flip.
 
 </details>
 
@@ -107,29 +120,29 @@ Setup lines for other clients are in the [MCP server README](https://github.com/
 
 ## First run
 
-Install it and ask for a task. The first time, it looks for `.crew/profile.md` (facts every crew member shares) and
-`.crew/chief-technology-officer-agent.md` (this role's answers). If they are missing it detects what it can from your
-project, asks at most 5 short questions with a default for each and shows what it will save before saving it. Say
-"skip" to use the defaults and get the task done now, or "reconfigure" later to change the answers. It never stores a
-secret (only the name of an environment variable) and never overwrites a line you edited.
+You get a first result from what you paste, before any question. Then the skill reads `.crew/profile.md` (shared by
+every crew member) and `.crew/chief-technology-officer-agent.md` if they exist, asks at most 3 short questions with
+defaults and offers to save the answers. They are where the list of finished work is, who builds and what may not be
+touched. Skip any question, or say "reconfigure" later. No secrets are stored, only environment variable names.
 
 ## How it works
 
 1. The skill is one folder: `skills/chief-technology-officer-agent/SKILL.md` plus 4 reference files that load only when a step needs them.
 2. The agent loads it when a request matches the skill's description, or when it is asked for by name.
 3. It follows the written workflow step by step and asks only for what is missing.
-4. The skill is plain Markdown: no binary, no background process and no account.
+4. The skill is Markdown and one small Python script (standard library, no network): no binary, no background process and no account.
 
 ## Rules it follows
 
 From `SKILL.md`, word for word:
 
-- Work in short, plain sentences.
-- Ask only what you need. If the user gave enough, go ahead and say what you assumed.
-- Never invent facts, numbers or quotes.
-- Back each statement about the system with evidence: a path with a line number or a log entry with its date. If the code does not do it, do not say it does.
-- The owner decides numbers, dates and public wording. Send each one back as a question with options and a recommendation.
-- Never push, merge, apply a migration or flip a production switch. Prepare the step and hand it over.
+- "Done" needs a file that does it and somebody who saw it work in the live product.
+- What you could not confirm is unknown. It never appears as done.
+- Each statement about the system has a path with a line, or a log entry with its date.
+- When two options are close, take the one that is cheaper to undo.
+- Money, sign-in, personal data and migrations get a second reader who did not write them. Alone? A fresh session with only the code and what it must do.
+- Never push, merge, apply a migration or flip a switch in production. Prepare the step and hand it over.
+- Never open a real `.env` file and never print a secret. Names only.
 
 </details>
 
@@ -280,9 +293,11 @@ Installer commands change between versions. If one fails, check it against your 
 ```text
 skills/chief-technology-officer-agent/SKILL.md          the workflow (Agent Skills format)
 skills/chief-technology-officer-agent/references/decision-record-template.md   reference
+skills/chief-technology-officer-agent/scripts/   the script the skill runs, with sample data beside it
 skills/chief-technology-officer-agent/references/plan-template.md   reference
 skills/chief-technology-officer-agent/references/release-checklist.md   reference
 AGENTS.md                         the same workflow for other agents
+tests/                            plain-assert tests (python3 tests/run_all.py)
 tools/check_repo.py               lint: leaks, ids, contact details, house style
 .claude-plugin/plugin.json        plugin manifest
 .claude-plugin/marketplace.json   single-plugin marketplace
@@ -299,6 +314,7 @@ CITATION.cff                      how to cite this repo
 ```bash
 export CHECK_BANNED_WORDS=path/to/banned-words.txt   # your own private list, one word per line, never committed
 python3 tools/check_repo.py --generic   # --generic: the video-study checks (post ids, view counts, captions) are off
+python3 tests/run_all.py   # the tests: standard library only, no network
 gitleaks detect --source .
 pip install skills-ref && agentskills validate skills/chief-technology-officer-agent   # the skills-ref package installs agentskills
 ```

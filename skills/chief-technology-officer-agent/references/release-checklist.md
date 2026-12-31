@@ -37,9 +37,11 @@ Check every switch that two runtimes read holds the same value in both.
 
 ## Truth sweep
 
-Run it when a model, a lead or a month changes. Also run it before any status report to investors or customers.
+`scripts/truth_sweep.py` does steps 2 to 4 for a tracker with the columns item, status, path, proof and proof_date. Run it before a report to
+customers or investors and before you build on something that is "done".
 
-1. List every item marked done or live.
-2. For each, find the code path and a proof from the last 30 days.
-3. Mark it with one label: proven live, proven in code only or claimed without evidence.
-4. Downgrade anything without evidence. Report the count of each.
+1. List every item marked done or live, with the file that does the work.
+2. Open the file. Does it do it, or does it say TODO?
+3. Find a proof from the last 30 days: a receipt, a log line, a screenshot of the live product. 30 days is a rule of thumb.
+4. Mark it proven live, code only or no evidence. Downgrade what has no proof. Report the count of each.
+5. No proof but cheap to make? Do the thing once in the live product with your own account and save the link.

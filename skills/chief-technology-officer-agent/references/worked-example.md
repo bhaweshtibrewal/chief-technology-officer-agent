@@ -1,4 +1,44 @@
-# Worked example: "add SSO by next month"
+# Worked example: what is really live, then "add SSO by next month"
+
+Everything here is invented.
+
+## Part 1: four things marked done
+
+A founder built a small shop app with coding agents. The tracker says four things are done. Before he writes to his first paying
+customers he runs, inside `skills/chief-technology-officer-agent/`:
+
+```text
+$ python3 scripts/truth_sweep.py --repo scripts/sample-app --tracker scripts/sample-app/tracker.md --today 2026-03-31
+PROVEN LIVE    Card payment (line 5)
+CODE ONLY      Yearly renewal (line 6)
+               - the proof is 119 days old
+CODE ONLY      Export of orders (line 7)
+               - api/export.ts still says TODO, placeholder or the like on line 2
+               - no proof given
+NO EVIDENCE    Delete my account (line 8)
+               - api/delete.ts does not exist
+               - no proof given
+
+Tracker: 1 PROVEN LIVE, 2 CODE ONLY, 1 NO EVIDENCE, 1 not claimed. 5 rows read.
+
+SETTINGS  3 code files, 2 config files
+  Read by the code, named in no config: MAIL_KEY (worker/renew.ts:4)
+    Set by hand in the host's page? Then a new server starts without it. Add the name to .env.example.
+  SAME SWITCH, TWO VALUES  CHARGING_ON: on in .env.example, off in wrangler.toml
+```
+
+**The read, worst first.**
+
+1. **"Delete my account" does not exist.** The file was never written. If the privacy page promises it, this is first.
+2. **Renewals do not charge anybody.** The switch is on for the web app and off for the nightly worker. Each part works in its own test. The
+   money simply never arrives, and nothing shows an error.
+3. **The export is an empty file with a header.** It passed because nobody opened it.
+4. **`MAIL_KEY` is in no config.** It was typed into the host's page. A second server would start without it.
+
+**The call.** No-go for the message to customers. Shortest way to go: write the delete route, set `CHARGING_ON` in `wrangler.toml` after a
+test charge on his own card, finish the export. About two days. The card payment is real: the receipt is eleven days old.
+
+## Part 2: a plan with leads, "add SSO by next month"
 
 Everything here is invented. Company A sells a team app. Paths and line numbers are fake.
 
