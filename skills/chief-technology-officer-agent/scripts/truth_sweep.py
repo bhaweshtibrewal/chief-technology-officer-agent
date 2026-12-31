@@ -13,13 +13,15 @@ Tracker: a CSV or the first Markdown table that has the columns  item, status, p
   proof_date  the day somebody saw it work, 2026-03-31
 
 Real .env files are never opened. Values are never printed, only on/off words of switches (true, false, on, off, 1, 0).
-It does NOT see: whether a link shows what it says, settings typed into a host's web page, names built while the code runs.
+It does NOT see: whether a link shows what it says, settings typed into a host's web page, names built while the code runs,
+whether a file is committed when it goes through a git filter such as Git LFS.
 Exit code: 0 nothing to fix, 1 something to look at, 2 nothing was checked.
 """
 from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import os
 import re
 import subprocess
@@ -49,6 +51,11 @@ def is_config(p: Path) -> bool:
         return n.endswith((".example", ".sample", ".template", ".dist"))
     return n in {"wrangler.toml", "wrangler.json", "wrangler.jsonc", "vercel.json", "netlify.toml", "fly.toml", "render.yaml", "railway.toml", "railway.json", "app.yaml",
                  "docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml", "dockerfile"} or p.parent.name == "workflows" and n.endswith((".yml", ".yaml"))
+
+
+def is_real_env(p: Path) -> bool:
+    n = p.name.lower()
+    return (n.startswith(".env") or n.endswith(".env")) and not is_config(p)
 
 
 def text_of(p: Path) -> str:
@@ -99,12 +106,48 @@ def inside(repo: Path, name: str) -> Path | None:
     return p if p.is_relative_to(repo) else None
 
 
-def not_committed(repo: Path, p: Path) -> bool:
+def safe_git(folder, *args, data=b""):
+    """git for a folder that may come from somebody else: no program named in its .git/config starts (fsmonitor, hook, pager,
+    signature check, fetch). Not for status, add, checkout or a diff of working files: those start the filters the config names.
+    Gives return code 127 when git did not run."""
+    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="none", LC_ALL="C")
+    cmd = ["git", "--no-pager", "-C", str(folder), "-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + os.devnull,
+           "-c", "log.showSignature=false", *args]
     try:
-        r = subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "--", str(p)], capture_output=True, text=True, timeout=30)
+        return subprocess.run(cmd, input=data, capture_output=True, env=env, timeout=60)
     except (OSError, subprocess.TimeoutExpired):
-        return False
-    return r.returncode == 0 and bool(r.stdout.strip())
+        return subprocess.CompletedProcess(cmd, 127, b"", b"git did not run")
+
+
+def not_committed(folder, names=None):
+    """Which of these names (all when none are given) are not in the last commit as they are now. None when git has no list for this
+    folder. It compares the content itself, because git status starts the filters a folder's config names. A file that goes through such a filter (Git LFS)
+    is left out: nobody knows without starting it."""
+    listed = safe_git(folder, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    if listed.returncode:
+        return None
+    kept = {}
+    for entry in safe_git(folder, "ls-tree", "-r", "-z", "HEAD").stdout.split(b"\0"):
+        info, _, name = entry.partition(b"\t")
+        if b" blob " in info:
+            kept[os.fsdecode(name)] = info.split()[2].decode()
+    known = set(kept) | {os.fsdecode(n) for n in listed.stdout.split(b"\0")}
+    names = [n for n in (known if names is None else names) if n in known and not Path(folder, n).is_dir()]
+    attrs = safe_git(folder, "check-attr", "-z", "--stdin", "filter", "ident", "working-tree-encoding", data=b"\0".join(map(os.fsencode, names))).stdout.split(b"\0")
+    filtered = {os.fsdecode(n) for n, value in zip(attrs[::3], attrs[2::3]) if value not in (b"unspecified", b"unset")}
+    out = set()
+    for n in names:
+        p = Path(folder, n)
+        try:
+            body = os.fsencode(os.readlink(p)) if p.is_symlink() else p.read_bytes()
+        except OSError:  # deleted
+            out.add(n)
+            continue
+        sha = hashlib.sha256 if len(kept.get(n, "")) == 64 else hashlib.sha1
+        same = {sha(b"blob %d\0" % len(b) + b).hexdigest() for b in (body, body.replace(b"\r\n", b"\n"))}
+        if n not in filtered and kept.get(n) not in same:
+            out.add(n)
+    return out
 
 
 def judge(repo: Path, r: dict, today: date, days: int) -> tuple[str, list[str]]:
@@ -119,6 +162,9 @@ def judge(repo: Path, r: dict, today: date, days: int) -> tuple[str, list[str]]:
     elif not code.exists():
         why.append(f"{m[1]} does not exist")
         code = None
+    elif is_real_env(code) or is_real_env(repo / m[1]):
+        why.append(f"{m[1]} is a real .env file, so it was not opened. Name the code that does the work")
+        code = None
     elif code.is_file():
         body = text_of(code).splitlines()
         if m[2] and int(m[2]) > len(body):
@@ -129,7 +175,7 @@ def judge(repo: Path, r: dict, today: date, days: int) -> tuple[str, list[str]]:
         stubs = [n for n, x in enumerate(body, 1) if STUB.search(x)]
         if stubs:
             why.append(f"{m[1]} still says TODO, placeholder or the like on line {', '.join(map(str, stubs[:5]))}")
-        if code and not_committed(repo, code):
+        if code and not_committed(repo, [code.relative_to(repo).as_posix()]):
             why.append(f"{m[1]} has changes that are not committed")
     proof, when = r.get("proof") or "", r.get("proof_date") or ""
     good = False
@@ -164,7 +210,7 @@ def settings(repo: Path) -> tuple[dict, dict, int, int]:
             rel = p.relative_to(repo).as_posix()
             if p.is_symlink() or p.stat().st_size > 2_000_000:
                 continue
-            if f.lower().startswith(".env") and not is_config(p):
+            if is_real_env(p):
                 real += 1
             elif is_config(p):
                 sets[rel] = {m[1]: SWITCH.get(m[2].strip().lower(), "") for m in SET.finditer(text_of(p)) if m[1] not in GIVEN}

@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/chief-technology-officer-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.5.0"
+  version: "0.5.1"
 ---
 
 # Chief Technology Officer Agent
@@ -52,7 +52,7 @@ python3 scripts/truth_sweep.py --repo . --tracker tracker.md
 4. Report worst first: promised to users and missing, money that never moves, code that says TODO, settings in no config.
 5. For each "code only" row name the smallest thing that would prove it today, done with the owner's own account.
 
-**What the script does not see:** whether a link shows what it says, settings typed into a host's page and names built while the
+**What the script does not see:** whether a link shows what it says, whether a file under a git filter (Git LFS) is committed, settings typed into a host's page and names built while the
 code runs.
 
 ## From a goal to a week

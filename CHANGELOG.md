@@ -2,6 +2,12 @@
 
 All notable changes to Chief Technology Officer are listed here. Versions follow semantic versioning.
 
+## v0.5.1
+
+- Fixed: `truth_sweep.py` asked `git status` about the folder it checks. A folder that came with its own `.git/config` could start a program on your computer that way. It compares the files with the last commit itself now and starts nothing that config names. A plain `git clone` does not bring such a config, a zip or a copied folder can.
+- Fixed: a tracker row whose path is a real `.env` file made the script open that file, although the help says that it never does. The row is NO EVIDENCE now and the file stays closed.
+- A file that goes through a git filter, such as Git LFS, is no longer named as "not committed": the script cannot tell without starting the filter.
+
 ## v0.5.0
 
 - New: `scripts/truth_sweep.py` checks a tracker against the code: does the file exist, does it still say TODO, is there a recent proof.

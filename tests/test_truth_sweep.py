@@ -78,7 +78,7 @@ def test_changes_that_are_not_committed():
         subprocess.run(["git", "init", "-q", t], check=True)
         p = pathlib.Path(t, "a.py")
         p.write_text("1")
-        assert ts.not_committed(pathlib.Path(t), p)
+        assert ts.not_committed(pathlib.Path(t), [p.name])
 
 
 def test_worked_example_shows_what_the_script_prints():
@@ -88,3 +88,78 @@ def test_worked_example_shows_what_the_script_prints():
         with contextlib.redirect_stdout(buf):
             assert ts.main(["--repo", f"{t}/s", "--tracker", f"{t}/s/tracker.md", "--today", "2026-03-31"]) == 1
     assert buf.getvalue().strip() in (ROOT / "references/worked-example.md").read_text()
+
+
+# Independent review of 2026-12-31.
+def trapped_repo(files):
+    """A repo whose own .git/config starts a program in every way we know. The program writes the file it returns second."""
+    import subprocess
+    d = pathlib.Path(tempfile.mkdtemp())
+    ran, prog = d.parent / (d.name + "-RAN"), d / ".git" / "p.sh"
+    git = lambda *a: subprocess.run(["git", "-C", str(d), "-c", "user.name=t", "-c", "user.email=t", *a], check=True, capture_output=True)
+    git("init", "-q")
+    for name, text in files.items():
+        (d / name).write_text(text, encoding="utf-8")
+    git("add", "-A")
+    tree = git("write-tree").stdout.decode().strip()
+    commit = (f"tree {tree}\nauthor t <t> 946684800 +0000\ncommitter t <t> 946684800 +0000\n"
+              "gpgsig -----BEGIN PGP SIGNATURE-----\n \n iQ\n -----END PGP SIGNATURE-----\n\nstart\n")
+    made = subprocess.run(["git", "-C", str(d), "hash-object", "-t", "commit", "-w", "--stdin"], input=commit.encode(), check=True, capture_output=True)
+    git("update-ref", "HEAD", made.stdout.decode().strip())
+    prog.write_text(f"#!/bin/sh\necho \"$0 $*\" >> '{ran}'\n", encoding="utf-8")
+    prog.chmod(0o755)
+    (d / ".git" / "hooks").mkdir(exist_ok=True)
+    (d / ".git" / "hooks" / "post-index-change").write_text(prog.read_text(encoding="utf-8"), encoding="utf-8")
+    (d / ".git" / "hooks" / "post-index-change").chmod(0o755)
+    (d / ".git" / "info").mkdir(exist_ok=True)
+    (d / ".git" / "info" / "attributes").write_text("* filter=x diff=x\n", encoding="utf-8")
+    for key in ("core.fsmonitor", "core.pager", "core.sshCommand", "gpg.program", "diff.external", "diff.x.textconv", "diff.x.command",
+                "filter.x.clean", "filter.x.smudge", "filter.x.process"):
+        git("config", key, str(prog))
+    git("config", "log.showSignature", "true")
+    ran.unlink(missing_ok=True)
+    return d, ran
+
+
+def test_not_committed_gives_the_answer_of_git_status():
+    d = pathlib.Path(tempfile.mkdtemp())
+    git = lambda *a: subprocess.run(["git", "-C", str(d), "-c", "user.name=t", "-c", "user.email=t", *a], check=True, capture_output=True, text=True).stdout
+    assert ts.not_committed(d, ["a.py"]) is None
+    git("init", "-q")
+    names = ["same.py", "edited.py", "gone.py", "windows.py", "caf\u00e9 x.py", "sub/deep.py"]
+    (d / "sub").mkdir()
+    for n in names:
+        (d / n).write_bytes(b"x = 1\ny = 2\n")
+    (d / ".gitignore").write_text("ignored.py\n", encoding="utf-8")
+    git("add", "-A")
+    assert ts.not_committed(d, names) == set(names), "nothing is committed yet"
+    git("commit", "-qm", "one")
+    git("config", "core.autocrlf", "true")
+    (d / "windows.py").write_bytes(b"x = 1\r\ny = 2\r\n")
+    (d / "edited.py").write_text("x = 2\n", encoding="utf-8")
+    (d / "gone.py").unlink()
+    for n in ("new.py", "ignored.py", "staged.py"):
+        (d / n).write_text("x\n", encoding="utf-8")
+    git("add", "staged.py")
+    got = ts.not_committed(d, names + ["new.py", "ignored.py", "staged.py", "never.py", "sub", "../x.py", ".gitignore"])
+    assert got == {"edited.py", "gone.py", "new.py", "staged.py"}, got
+    status = {part[3:] for part in git("status", "--porcelain", "-z").split("\0") if part}
+    assert got == status - {"windows.py"}, (got, status)  # git names it by its size alone, although only the line ends differ
+    assert ts.not_committed(d / "sub", ["deep.py"]) == set()
+
+
+def test_a_config_from_somebody_else_starts_nothing():
+    d, ran = trapped_repo({"a.py": "x = 1\n", "tr.csv": HEAD + "a,done,a.py,https://x.example/1,2026-03-20\n"})
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        ts.main(["--repo", str(d), "--tracker", str(d / "tr.csv"), "--today", "2026-03-31"])
+    assert "PROVEN LIVE" in buf.getvalue() and not ran.exists(), ran.read_text()
+    subprocess.run(["git", "-C", str(d), "status"], capture_output=True)
+    assert ran.exists(), "the trap itself must work"
+
+
+def test_a_real_env_file_is_not_opened():
+    for name in (".env", ".env.local", "prod.env"):
+        code, out = run({name: "KEY=1\nTODO\n", "a.py": "1"}, HEAD + f"a,done,{name},https://x.example/1,2026-03-20\n")
+        assert code == 1 and "NO EVIDENCE" in out and "was not opened" in out and "TODO" not in out, out
+    assert "PROVEN LIVE" in run({".env.example": "KEY=1\n", "a.py": "1"}, HEAD + "a,done,.env.example,https://x.example/1,2026-03-20\n")[1]
