@@ -19,23 +19,7 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 </div>
 
-**Chief Technology Officer Agent** is a free, open-source AI agent skill. It turns a business goal into an engineering plan with owners and gates, makes architecture calls and runs release go or no-go checks. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
-
-**Your tracker says done. Is it?** Coding agents say it early. A small script reads the tracker and the code:
-
-```text
-$ python3 scripts/truth_sweep.py --repo scripts/sample-app --tracker scripts/sample-app/tracker.md --today 2026-03-31
-PROVEN LIVE    Card payment (line 5)
-CODE ONLY      Export of orders (line 7)
-               - api/export.ts still says TODO, placeholder or the like on line 2
-NO EVIDENCE    Delete my account (line 8)
-               - api/delete.ts does not exist
-  SAME SWITCH, TWO VALUES  CHARGING_ON: on in .env.example, off in wrangler.toml
-```
-
-Shortened, from an invented shop app. The last line is the kind nobody sees: the nightly job never charges and nothing shows an error.
-It never opens a real `.env` file and prints names only. It does not open links and does not see settings typed into a host's page.
-Run it inside `skills/chief-technology-officer-agent/`.
+**Chief Technology Officer Agent** is a free, open-source AI agent skill. It checks what your tracker calls done against the code, turns a business goal into an engineering plan with owners and gates, makes architecture calls and says go or no-go for a release. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
 
 ## What it does
 
@@ -90,6 +74,11 @@ The Chief Technology Officer agent says what is true in the code and what to do 
 It writes plans and calls. It does not push, apply or flip.
 
 </details>
+
+## What the script does not do
+
+`truth_sweep.py` never opens a real `.env` file and prints names only. It does not open links and does not see settings typed into a
+host's page. A switch with two values is the kind nobody sees: in the sample the nightly job never charges and nothing shows an error.
 
 ## Quick install
 
