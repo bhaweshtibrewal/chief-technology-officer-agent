@@ -2,12 +2,12 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
-  <img src="assets/header-light.png" alt="Chief Technology Officer Agent: Turn a business goal into an engineering plan with gates. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <img src="assets/header-light.png" alt="Chief Technology Officer Agent: Your tracker says done. See what the code says before you tell a customer. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Chief Technology Officer Agent: AI CTO agent
 
-<h3>Turn "SSO by next month" into lanes, gates and one decision with its exit door.</h3>
+<h3>Your tracker says done. See what the code says before you tell a customer.</h3>
 
 Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
@@ -15,7 +15,7 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
-<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="From the worked example: an owner's one-line goal, then the three gates that must pass before it goes live." width="100%"></picture></p>
+<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of truth_sweep.py on an invented shop app: of four things marked done one is live, and a switch for charging holds two values." width="100%"></picture></p>
 
 </div>
 
@@ -23,9 +23,17 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 ## What it does
 
+<h3>The worst one first</h3>
+
+<img align="right" src="assets/row-1.svg" alt="The worst one first: quoted from the worked example" width="470">
+
+You get the finding in plain words with what it means for a customer.
+
+<br clear="all">
+
 <h3>What is true today, with sources</h3>
 
-<img align="right" src="assets/row-1.svg" alt="What is true today, with sources: quoted from the worked example" width="470">
+<img align="right" src="assets/row-2.svg" alt="What is true today, with sources: quoted from the worked example" width="470">
 
 The plan starts from what the code does now with a file for each claim, and says what it could not find.
 
@@ -33,7 +41,7 @@ The plan starts from what the code does now with a file for each claim, and says
 
 <h3>A decision with the cost of changing it</h3>
 
-<img align="right" src="assets/row-2.svg" alt="A decision with the cost of changing it: quoted from the worked example" width="470">
+<img align="right" src="assets/row-3.svg" alt="A decision with the cost of changing it: quoted from the worked example" width="470">
 
 Every choice shows what it costs to reverse and how to leave, not only what it costs to build.
 
@@ -41,17 +49,9 @@ Every choice shows what it costs to reverse and how to leave, not only what it c
 
 <h3>Questions you can answer in a word</h3>
 
-<img align="right" src="assets/row-3.svg" alt="Questions you can answer in a word: quoted from the worked example" width="470">
+<img align="right" src="assets/row-4.svg" alt="Questions you can answer in a word: quoted from the worked example" width="470">
 
 What waits on you is a short list, each with a recommendation and a default if you say nothing.
-
-<br clear="all">
-
-<h3>Debt is written down with an owner</h3>
-
-<img align="right" src="assets/row-4.svg" alt="Debt is written down with an owner: quoted from the worked example" width="470">
-
-A shortcut becomes a register row with its impact, cost now, cost later and a review week.
 
 <br clear="all">
 
@@ -75,10 +75,19 @@ It writes plans and calls. It does not push, apply or flip.
 
 </details>
 
-## What the script does not do
+<details>
+<summary><b>Repeat the runs on this page</b></summary>
 
-`truth_sweep.py` never opens a real `.env` file and prints names only. It does not open links and does not see settings typed into a
-host's page. A switch with two values is the kind nobody sees: in the sample the nightly job never charges and nothing shows an error.
+Every terminal on this page is a captured run of the files in this repo. Nothing in it was edited, long lines are only
+wrapped. To repeat them:
+
+```bash
+git clone https://github.com/bhaweshtibrewal/chief-technology-officer-agent
+cd chief-technology-officer-agent/skills/chief-technology-officer-agent/scripts/sample-app
+python3 ../truth_sweep.py --tracker tracker.md --today 2026-03-31
+```
+
+</details>
 
 ## Quick install
 
@@ -161,6 +170,16 @@ Are we ready to release? Give me a go or no-go with evidence for each line.
 
 Here is last night's incident review. Turn its actions into lanes and register rows.
 ```
+
+</details>
+
+<details>
+<summary><b>What it does not do</b></summary>
+
+## What the script does not do
+
+`truth_sweep.py` never opens a real `.env` file and prints names only. It does not open links and does not see settings typed into a
+host's page. A switch with two values is the kind nobody sees: in the sample the nightly job never charges and nothing shows an error.
 
 </details>
 
