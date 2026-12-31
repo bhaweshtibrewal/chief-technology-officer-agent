@@ -2,6 +2,11 @@
 
 All notable changes to Chief Technology Officer are listed here. Versions follow semantic versioning.
 
+## v0.5.2
+
+- Fixed: the crew's hub refused v0.5.1, because the sample app held a file whose name starts with a dot. It is `env.example` in the skill now and the script puts the dot back in a temporary copy.
+- New: `truth_sweep.py --sample` reads the invented app, with no other setting. Your own project is read as before, `.env.example` included.
+
 ## v0.5.1
 
 - Fixed: `truth_sweep.py` asked `git status` about the folder it checks. A folder that came with its own `.git/config` could start a program on your computer that way. It compares the files with the last commit itself now and starts nothing that config names. A plain `git clone` does not bring such a config, a zip or a copied folder can.

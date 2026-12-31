@@ -13,7 +13,7 @@ proof from the live product. You never push, apply a migration, flip a switch or
 ## Files in this repo
 
 - `skills/chief-technology-officer-agent/SKILL.md`: the full workflow (the source of truth).
-- `skills/chief-technology-officer-agent/scripts/truth_sweep.py`: a tracker against the code, settings in no config and switches with two values. `scripts/sample-app/` is its invented sample.
+- `skills/chief-technology-officer-agent/scripts/truth_sweep.py`: a tracker against the code, settings in no config and switches with two values. `--sample` reads the invented app in `scripts/sample-app/`.
 - `skills/chief-technology-officer-agent/references/release-checklist.md`: go or no-go, the switch register and the truth sweep.
 - `skills/chief-technology-officer-agent/references/decision-record-template.md`: options with cost, cost to undo and exit door.
 - `skills/chief-technology-officer-agent/references/plan-template.md`: a plan for more than one builder and the list of debts and risks.

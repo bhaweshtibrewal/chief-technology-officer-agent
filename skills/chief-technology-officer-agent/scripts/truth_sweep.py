@@ -6,6 +6,7 @@ names each deploy config sets, and switches that hold different values in two pl
 
     python3 truth_sweep.py --repo . --tracker tracker.md
     python3 truth_sweep.py --repo . --tracker tracker.csv --today 2026-03-31
+    python3 truth_sweep.py --sample              an invented shop app on 2026-03-31, read from a temporary copy
 
 Tracker: a CSV or the first Markdown table that has the columns  item, status, path, proof, proof_date.
   path        the file that does the work, src/pay.ts or src/pay.ts:40
@@ -24,8 +25,10 @@ import csv
 import hashlib
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import date
 from pathlib import Path
 
@@ -224,13 +227,31 @@ def settings(repo: Path) -> tuple[dict, dict, int, int]:
     return reads, sets, n_code, real
 
 
+def sample(today: str, days: int) -> int:
+    """The invented app. The crew's hub refuses a file name with a dot in front, so .env.example is env.example in the skill."""
+    kept = Path(__file__).resolve().with_name("sample-app")
+    if not kept.is_dir():
+        print(f"NOTHING CHECKED. Not a folder: {kept}")
+        return 2
+    with tempfile.TemporaryDirectory() as t:
+        app = Path(shutil.copytree(kept, Path(t, "app")))
+        (app / "env.example").rename(app / ".env.example")
+        return main(["--repo", str(app), "--tracker", str(app / "tracker.md"), "--today", today, "--days", str(days)])
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--repo", default=".")
-    ap.add_argument("--tracker", required=True)
+    ap.add_argument("--repo", help="folder of the code (default: this folder)")
+    ap.add_argument("--tracker", help="CSV or Markdown file with the tracker")
+    ap.add_argument("--sample", action="store_true", help="read the invented app instead of yours")
     ap.add_argument("--today", default=None, help="date to count from (default today)")
     ap.add_argument("--days", type=int, default=30, help="a proof older than this does not count (default 30)")
     a = ap.parse_args(argv)
+    if a.sample == bool(a.tracker) or a.sample and a.repo:
+        ap.error("give --tracker (and --repo), or --sample without them")
+    if a.sample:
+        return sample(a.today or "2026-03-31", a.days)
+    a.repo = a.repo or "."
     repo = Path(a.repo).resolve()
     try:
         if not repo.is_dir():

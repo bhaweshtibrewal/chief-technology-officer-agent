@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/chief-technology-officer-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.5.1"
+  version: "0.5.2"
 ---
 
 # Chief Technology Officer Agent
@@ -127,7 +127,7 @@ paths or secrets.
 
 ## References
 
-- `scripts/truth_sweep.py`: a tracker against the code, settings in no config and switches with two values. `scripts/sample-app/` is its invented sample.
+- `scripts/truth_sweep.py`: a tracker against the code, settings in no config and switches with two values. `--sample` reads the invented app in `scripts/sample-app/`.
 - `references/release-checklist.md`: go or no-go, the switch register and the truth sweep.
 - `references/decision-record-template.md`: options with cost, cost to undo and exit door.
 - `references/plan-template.md`: a plan for more than one builder and the list of debts and risks.

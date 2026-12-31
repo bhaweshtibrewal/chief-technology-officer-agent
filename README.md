@@ -83,8 +83,8 @@ wrapped. To repeat them:
 
 ```bash
 git clone https://github.com/bhaweshtibrewal/chief-technology-officer-agent
-cd chief-technology-officer-agent/skills/chief-technology-officer-agent/scripts/sample-app
-python3 ../truth_sweep.py --tracker tracker.md --today 2026-03-31
+cd chief-technology-officer-agent/skills/chief-technology-officer-agent
+python3 scripts/truth_sweep.py --sample
 ```
 
 </details>

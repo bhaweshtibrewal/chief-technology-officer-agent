@@ -8,7 +8,7 @@ A founder built a small shop app with coding agents. The tracker says four thing
 customers he runs, inside `skills/chief-technology-officer-agent/`:
 
 ```text
-$ python3 scripts/truth_sweep.py --repo scripts/sample-app --tracker scripts/sample-app/tracker.md --today 2026-03-31
+$ python3 scripts/truth_sweep.py --sample
 PROVEN LIVE    Card payment (line 5)
 CODE ONLY      Yearly renewal (line 6)
                - the proof is 119 days old

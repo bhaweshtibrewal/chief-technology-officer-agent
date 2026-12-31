@@ -82,11 +82,9 @@ def test_changes_that_are_not_committed():
 
 
 def test_worked_example_shows_what_the_script_prints():
-    with tempfile.TemporaryDirectory() as t:
-        shutil.copytree(ROOT / "scripts/sample-app", pathlib.Path(t, "s"))
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            assert ts.main(["--repo", f"{t}/s", "--tracker", f"{t}/s/tracker.md", "--today", "2026-03-31"]) == 1
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        assert ts.main(["--sample"]) == 1
     assert buf.getvalue().strip() in (ROOT / "references/worked-example.md").read_text()
 
 
