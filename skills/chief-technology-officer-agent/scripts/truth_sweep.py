@@ -30,6 +30,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from bisect import bisect_right
 from datetime import date
 from pathlib import Path
 
@@ -49,6 +50,11 @@ SWITCH = {"true": "on", "on": "on", "1": "on", "yes": "on", "false": "off", "off
 STUB = re.compile(r"\b(?:TODO|FIXME|not implemented|NotImplementedError|coming soon|hard-?coded|dummy|(?<!::)placeholder(?!=[\"'{]|-\w|:[\w\[]|\??:\s*[\"'`]|\?:))\b", re.I)
 
 
+TABLE = re.compile(r"^[ \t]*\[\[?([A-Za-z_][^\]\n]*)\]", re.M)  # [env.production.vars] in TOML
+JSON_BIT = re.compile(r'"(?:[^"\\\n]|\\.)*"?|//[^\n]*|/\*(?:.*?\*/|.*)|[{}\[\]]', re.S)
+TRIAL = {"staging", "stage", "dev", "development", "preview", "test", "testing", "qa", "uat", "local", "sandbox", "demo", "branch"}
+
+
 class Stop(Exception):
     """Nothing was checked. The message says what to fix."""
 
@@ -59,6 +65,31 @@ def is_config(p: Path) -> bool:
         return n.endswith((".example", ".sample", ".template", ".dist"))
     return n in {"wrangler.toml", "wrangler.json", "wrangler.jsonc", "vercel.json", "netlify.toml", "fly.toml", "render.yaml", "railway.toml", "railway.json", "app.yaml",
                  "docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml", "dockerfile"} or p.parent.name == "workflows" and n.endswith((".yml", ".yaml"))
+
+
+def environments(p: Path, text: str) -> list[tuple[int, str]]:
+    """(position, environment) each time the environment changes in a wrangler or netlify file. "" is the part above all of them."""
+    n = p.name.lower()
+    if n in ("wrangler.toml", "netlify.toml"):
+        heads = [(m.start(), [x.strip(" \t\"'") for x in m[1].split(".")]) for m in TABLE.finditer(text)]
+        return [(at, ".".join(h[:2]) if h[0] in ("env", "context") and len(h) > 1 else "") for at, h in heads]
+    out, path, last = [], [], ""
+    for m in JSON_BIT.finditer(text) if n in ("wrangler.json", "wrangler.jsonc") else ():
+        if m[0][0] == '"':
+            last = m[0].strip('"')
+        elif m[0] in "{[":
+            path.append(last)
+        elif m[0] in "}]":
+            del path[-1:]
+        if m[0] in ("{", "}"):
+            out.append((m.start(), f"env.{path[2]}" if len(path) > 2 and path[1] == "env" else ""))
+    return out
+
+
+def on_trial(env: str) -> bool:
+    """An environment whose name says that it is not the live one."""
+    words = set(re.split(r"[._-]", env.lower())[1:])
+    return bool(TRIAL & words) and not words & {"prod", "production", "live"}
 
 
 def is_real_env(p: Path) -> bool:
@@ -216,9 +247,9 @@ def judge(repo: Path, r: dict, today: date, days: int) -> tuple[str, list[str]]:
 
 
 def settings(repo: Path) -> tuple[dict, dict, int, int, list[str]]:
-    """Names the code reads with the first place, names each config sets with an on/off word if it is one."""
+    """Names the code reads with the first place, names each config sets with an on/off word per environment ("" when it is none)."""
     reads: dict[str, str] = {}
-    sets: dict[str, dict[str, str]] = {}
+    sets: dict[str, dict[str, dict[str, str]]] = {}
     n_code = real = 0
     big: list[str] = []
     for folder, dirs, files in os.walk(repo):
@@ -235,8 +266,14 @@ def settings(repo: Path) -> tuple[dict, dict, int, int, list[str]]:
                 real += 1
             elif is_config(p):
                 text = text_of(p).replace("\r\n", "\n")
-                found = [(m[1] or m[3] or m[5], m[2] or m[4] or "") for m in LISTED.finditer(text)] + [(m[1], m[2]) for m in SET.finditer(text)]
-                sets[rel] = {name: SWITCH.get(value.strip().lower(), "") for name, value in found if name not in GIVEN}
+                found = [(m.start(), m[1] or m[3] or m[5], m[2] or m[4] or "") for m in LISTED.finditer(text)] + [(m.start(1), m[1], m[2]) for m in SET.finditer(text)]
+                places = environments(p, text)
+                starts = [at for at, _ in places]
+                sets[rel] = {}
+                for at, name, value in found:
+                    if name not in GIVEN:
+                        env = places[i - 1][1] if (i := bisect_right(starts, at)) else ""
+                        sets[rel].setdefault(name, {})[env] = SWITCH.get(value.strip().lower(), "")
             elif p.suffix.lower() in CODE:
                 n_code += 1
                 text = text_of(p)
@@ -322,10 +359,17 @@ def main(argv=None) -> int:
     if spare:
         print("  Named in a config, not found in the code: " + ", ".join(spare))
     for name in sorted(every):
-        vals = {f: v[name] for f, v in sets.items() if v.get(name)}
+        vals, trial = {}, {}
+        for f, v in sets.items():
+            envs = {e: word for e, word in v.get(name, {}).items() if word}
+            live = any(not on_trial(e) for e in envs)  # a test environment counts only where nothing else sets the switch
+            for e, word in envs.items():
+                (trial if live and on_trial(e) else vals)[f + (f" [{e}]" if e else "")] = word
         if len(set(vals.values())) > 1:
             bad = True
             print(f"  SAME SWITCH, TWO VALUES  {name}: " + ", ".join(f"{v} in {f}" for f, v in vals.items()))
+        if other := [f"{v} in {f}" for f, v in trial.items() if {v} != set(vals.values())]:
+            print(f"  Another value in a test environment, not counted as live  {name}: " + ", ".join(other))
     if not bad:
         print("\nNothing to fix in what this script can see. Links were not opened.")
     return 1 if bad else 0

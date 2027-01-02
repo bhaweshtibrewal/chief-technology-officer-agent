@@ -217,3 +217,34 @@ def test_a_title_in_a_workflow_is_no_setting():
     flow = "name: DEPLOY\non: push\njobs:\n  a:\n    steps:\n      - name: BUILD\n        run: make\n      - name: PAY_ON\n        value: 'off'\n    branches:\n      - DEV\n"
     out = run({"a.js": "process.env.PAY_ON", ".github/workflows/a.yml": flow, ".env.example": "PAY_ON=on\n"}, HEAD + "a,todo,,,\n")[1]
     assert "not found in the code" not in out and "PAY_ON: on in .env.example, off in .github/workflows/a.yml" in out, out
+
+
+TODO = HEAD + "a,todo,,,\n"
+
+
+def switch(files):
+    code, out = run({"a.ts": "process.env.PAY_ON", **files}, TODO)
+    return code, "".join(x for x in out.splitlines() if "PAY_ON" in x)
+
+
+def test_each_environment_of_a_wrangler_file_keeps_its_own_value():
+    prod = '[vars]\nPAY_ON = "false"\n\n[env.production.vars]\nPAY_ON = "true"\n'
+    for name, body in (("wrangler.toml", prod), ("wrangler.toml", '[env.production]\nvars = { PAY_ON = "true" }\n[vars]\nPAY_ON = "false"\n'),
+                       ("wrangler.jsonc", '{ // {"env": {\n "vars": {"PAY_ON": "false"},\n "env": {"production": {"vars": {"PAY_ON": "true"}}}\n}'),
+                       ("wrangler.json", '{"env": {"production": {"vars": {"PAY_ON": "true"}}}, "vars": {"PAY_ON": "false"}}')):
+        for more in ({}, {".env.example": "PAY_ON=true\n"}):
+            code, line = switch({name: body, **more})
+            assert code == 1 and f"off in {name}" in line and f"on in {name} [env.production]" in line, (body, line)
+    code, line = switch({"netlify.toml": '[build.environment]\nPAY_ON = "false"\n[context.production.environment]\nPAY_ON = "true"\n'})
+    assert code == 1 and "on in netlify.toml [context.production]" in line, line
+
+
+def test_a_test_environment_is_not_the_live_one():
+    body = '[vars]\nPAY_ON = "%s"\n[env.staging.vars]\nPAY_ON = "%s"\n'
+    code, line = switch({"wrangler.toml": body % ("false", "true"), ".env.example": "PAY_ON=true\n"})
+    assert code == 1 and "TWO VALUES" in line and "off in wrangler.toml" in line, line
+    code, line = switch({"wrangler.toml": body % ("true", "false"), ".env.example": "PAY_ON=true\n"})
+    assert code == 0 and "TWO VALUES" not in line and "off in wrangler.toml [env.staging]" in line, line  # said but not counted as live
+    code, line = switch({"wrangler.toml": '[env.staging.vars]\nPAY_ON = "false"\n', ".env.example": "PAY_ON=true\n"})
+    assert code == 1 and "TWO VALUES" in line, line  # nothing live sets it in this file
+    assert switch({"wrangler.toml": body % ("true", "true"), ".env.example": "PAY_ON=true\n"}) == (0, "")

@@ -2,6 +2,13 @@
 
 All notable changes to Chief Technology Officer are listed here. Versions follow semantic versioning.
 
+## v0.5.6
+
+Fixes to `truth_sweep.py`. Run it again on a project with more than one environment in its wrangler file.
+
+- Fixed: in a wrangler file with several environments the last value in the file counted as the live one. A switch that is off in `[vars]` and on in `[env.production.vars]` was not reported. Each environment keeps its own value now and the line says which one it is. The same holds for `wrangler.jsonc` and the contexts of `netlify.toml`.
+- A switch that differs only in a test environment such as staging is still shown, but no longer counts as a fault.
+
 ## v0.5.5
 
 - `truth_sweep.py` reads the name after an empty one. With `KEY_A=` and `KEY_B=` under each other in `.env.example` it did not see `KEY_B` and said it was in no config. The sample app lost one unused empty name, its output is the same.
