@@ -1,5 +1,5 @@
 {
-  "description": "Chief Technology Officer Agent: AI CTO agent, a free, open-source AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It turns a business goal into an engineering plan of lanes with owners, order and gates, writes architecture decision records (ADR) with trade-offs, licence and cost of reversal. Apache-2.0.",
+  "description": "Chief Technology Officer Agent: AI CTO agent, a free, open-source AI agent skill for any AI assistant or agent. It turns a business goal into an engineering plan of lanes with owners, order and gates, writes architecture decision records (ADR) with trade-offs, licence and cost of reversal. Apache-2.0.",
   "homepage": "https://bhaweshtibrewal.com/ai-agents/chief-technology-officer-agent/",
   "topics": [
     "cto",
@@ -12,16 +12,13 @@
     "tech-strategy",
     "roadmap",
     "agent-skills",
-    "claude-skills",
-    "claude-code-skill",
     "open-source",
-    "codex-skills",
-    "chatgpt-skills",
-    "gemini-skills",
-    "cursor-skills",
-    "copilot-skills",
     "ai-agent-skills",
-    "xtarvrse"
+    "xtarvrse",
+    "ai-assistant",
+    "agent-skill",
+    "skill-md",
+    "ai-coding-agent"
   ],
   "social_preview": "assets/social-preview.png"
 }
