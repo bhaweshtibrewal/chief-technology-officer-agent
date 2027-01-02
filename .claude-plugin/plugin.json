@@ -1,7 +1,7 @@
 {
   "name": "chief-technology-officer-agent",
   "description": "Use when a business goal needs an engineering plan, a technical choice needs writing down or a release needs a call: is what the tracker calls done really live, are we ready to release, turning \"we want X by next month\" into a plan, a queue or cron decision, build or buy, what the code really does today for sign-up or which production switches exist and who flips them. Also for a database move plan and for turning an incident review into work. Has a script that checks a tracker against the code and finds switches with two values and settings missing from every config. Writes decision records with cost of reversal and exit door and a go or no-go call. Not for writing daily code (use backend-engineer-agent), deciding what to build for whom (use chief-product-officer-agent) or prices (use chief-financial-officer-agent).",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "author": {
     "name": "Bhawesh Tibrewal"
   },

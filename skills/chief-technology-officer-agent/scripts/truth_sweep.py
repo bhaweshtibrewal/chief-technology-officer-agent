@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import io
 import os
 import re
 import shutil
@@ -39,9 +40,13 @@ CODE = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".go", ".rb", ".php
 SKIP = {".git", "node_modules", "dist", "build", "out", ".next", ".venv", "venv", "vendor", "__pycache__", "target", "coverage", ".turbo", ".vercel", ".wrangler"}
 READS = re.compile(r"""(?:process\.env|import\.meta\.env)(?:\.|\[\s*["'])([A-Z][A-Z0-9_]{2,})|os\.(?:environ(?:\.get\(|\[)|getenv\()\s*["']([A-Z][A-Z0-9_]{2,})|(?:Deno\.env\.get|os\.Getenv|os\.LookupEnv|getenv|env::var|ENV\.fetch)\(\s*["']([A-Z][A-Z0-9_]{2,})|ENV\[\s*["']([A-Z][A-Z0-9_]{2,})""")
 GIVEN = {"NODE_ENV", "PORT", "HOME", "PATH", "CI", "TZ", "DEV", "PROD", "MODE", "BASE_URL", "SSR", "PWD", "USER", "HOSTNAME"}
-SET = re.compile(r"""^\s*(?:-\s*|export\s+|ENV\s+)?["']?([A-Z][A-Z0-9_]{2,})["']?\s*[:=]\s*["']?([^"'#,\n]*)""", re.M)
+APART = re.compile(r"\{([^{}]*)\}\s*=\s*(?:process|import\.meta)\.env\b(?!\s*[.\[?])")  # const { PAY_ON, MAIL_KEY: key } = process.env
+SET = re.compile(r"""(?:^[ \t]*(?:-\s*|export\s+|ENV\s+)?|[{,][ \t]*)["']?([A-Z][A-Z0-9_]{2,})["']?[ \t]*[:=][ \t]*["']?([^"'#,}\n]*)""", re.M)
+LISTED = re.compile(r"""^[ \t]*(?:-[ \t]*)?(?:key[ \t]*:[ \t]*["']?([A-Z][A-Z0-9_]{2,})["']?[ \t]*$(?:\n[ \t]*value[ \t]*:[ \t]*["']?([^"'#,\n]*))?"""
+                    r"""|name[ \t]*:[ \t]*["']?([A-Z][A-Z0-9_]{2,})["']?[ \t]*\n[ \t]*value(?:From)?[ \t]*:[ \t]*["']?([^"'#,\n]*)"""
+                    r"""|(?<=-)[ \t]*["']?([A-Z][A-Z0-9]*_[A-Z0-9_]+)["']?[ \t]*$)""", re.M)  # - key: NAME and value: on the next line, or a bare - NAME
 SWITCH = {"true": "on", "on": "on", "1": "on", "yes": "on", "false": "off", "off": "off", "0": "off", "no": "off"}
-STUB = re.compile(r"\b(?:TODO|FIXME|not implemented|NotImplementedError|coming soon|hard-?coded|dummy|placeholder)\b", re.I)
+STUB = re.compile(r"\b(?:TODO|FIXME|not implemented|NotImplementedError|coming soon|hard-?coded|dummy|(?<!::)placeholder(?!=[\"'{]|-\w|:[\w\[]|\??:\s*[\"'`]|\?:))\b", re.I)
 
 
 class Stop(Exception):
@@ -66,6 +71,11 @@ def text_of(p: Path) -> str:
     return raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig", "replace")
 
 
+def lines_of(text: str) -> list[str]:
+    """Lines as an editor counts them. splitlines() also breaks at signs that stand inside a line."""
+    return re.split(r"\r\n|\r|\n", text)
+
+
 def tracker_rows(path: str) -> list[tuple[int, dict]]:
     p = Path(path)
     if not p.is_file():
@@ -78,10 +88,10 @@ def tracker_rows(path: str) -> list[tuple[int, dict]]:
     rows: list[tuple[int, dict]] = []
     head = None
     if p.suffix.lower() == ".csv":
-        r = csv.reader(text.splitlines(keepends=True), delimiter=max(",;\t", key=(text.lstrip().splitlines() or [""])[0].count))
+        r = csv.reader(io.StringIO(text, newline=""), delimiter=max(",;\t", key=lines_of(text.lstrip())[0].count))
         lines = [(r.line_num, c) for c in r]
     else:
-        lines = [(n, [c.replace("\\|", "|") for c in re.split(r"(?<!\\)\|", ln.strip().strip("|"))]) if ln.strip().startswith("|") else (n, None) for n, ln in enumerate(text.splitlines(), 1)]
+        lines = [(n, [c.replace("\\|", "|") for c in re.split(r"(?<!\\)\|", ln.strip().strip("|"))]) if ln.strip().startswith("|") else (n, None) for n, ln in enumerate(lines_of(text), 1)]
     for n, cells in lines:
         if head is None:
             if cells and {"item", "status"} <= set(head_of(cells)):
@@ -168,8 +178,12 @@ def judge(repo: Path, r: dict, today: date, days: int) -> tuple[str, list[str]]:
     elif is_real_env(code) or is_real_env(repo / m[1]):
         why.append(f"{m[1]} is a real .env file, so it was not opened. Name the code that does the work")
         code = None
+    elif code.is_dir():
+        why.append(f"{m[1]} is a folder. Name the file that does the work")
+        code = code if any(x.is_file() for x in code.rglob("*")) else None
     elif code.is_file():
-        body = text_of(code).splitlines()
+        body = lines_of(text_of(code))
+        body = body[:-1] if not body[-1] else body
         if m[2] and int(m[2]) > len(body):
             why.append(f"{m[1]} has only {len(body)} lines, not {m[2]}")
         if not any(x.strip() for x in body):
@@ -180,7 +194,7 @@ def judge(repo: Path, r: dict, today: date, days: int) -> tuple[str, list[str]]:
             why.append(f"{m[1]} still says TODO, placeholder or the like on line {', '.join(map(str, stubs[:5]))}")
         if code and not_committed(repo, [code.relative_to(repo).as_posix()]):
             why.append(f"{m[1]} has changes that are not committed")
-    proof, when = r.get("proof") or "", r.get("proof_date") or ""
+    proof, when = re.sub(r"^(?:\[[^\]]*\]\(([^)]*)\)|<([^<>]*)>)$", lambda k: k[1] or k[2] or "", r.get("proof") or ""), r.get("proof_date") or ""
     good = False
     if not proof:
         why.append("no proof given")
@@ -198,33 +212,44 @@ def judge(repo: Path, r: dict, today: date, days: int) -> tuple[str, list[str]]:
                 why.append(f'proof_date "{when}" is not a date like 2026-03-31')
     if code is None:
         return "NO EVIDENCE", why
-    return ("PROVEN LIVE" if good else "CODE ONLY"), why
+    return ("PROVEN LIVE" if good and code.is_file() else "CODE ONLY"), why
 
 
-def settings(repo: Path) -> tuple[dict, dict, int, int]:
+def settings(repo: Path) -> tuple[dict, dict, int, int, list[str]]:
     """Names the code reads with the first place, names each config sets with an on/off word if it is one."""
     reads: dict[str, str] = {}
     sets: dict[str, dict[str, str]] = {}
     n_code = real = 0
+    big: list[str] = []
     for folder, dirs, files in os.walk(repo):
         dirs[:] = sorted(d for d in dirs if d not in SKIP)
         for f in sorted(files):
             p = Path(folder, f)
             rel = p.relative_to(repo).as_posix()
-            if p.is_symlink() or p.stat().st_size > 2_000_000:
+            if p.is_symlink():
+                continue
+            if p.stat().st_size > 2_000_000:
+                big += [rel] if is_config(p) or p.suffix.lower() in CODE else []
                 continue
             if is_real_env(p):
                 real += 1
             elif is_config(p):
-                sets[rel] = {m[1]: SWITCH.get(m[2].strip().lower(), "") for m in SET.finditer(text_of(p)) if m[1] not in GIVEN}
+                text = text_of(p).replace("\r\n", "\n")
+                found = [(m[1] or m[3] or m[5], m[2] or m[4] or "") for m in LISTED.finditer(text)] + [(m[1], m[2]) for m in SET.finditer(text)]
+                sets[rel] = {name: SWITCH.get(value.strip().lower(), "") for name, value in found if name not in GIVEN}
             elif p.suffix.lower() in CODE:
                 n_code += 1
-                for i, line in enumerate(text_of(p).splitlines(), 1):
+                text = text_of(p)
+                for m in APART.finditer(text):
+                    for name in re.findall(r"(?:^|,)\s*([A-Z][A-Z0-9_]{2,})\s*(?=[,:=]|$)", m[1]):
+                        if name not in GIVEN and name not in reads:
+                            reads[name] = f"{rel}:{text.count(chr(10), 0, m.start()) + 1}"
+                for i, line in enumerate(lines_of(text), 1):
                     for m in READS.finditer(line):
                         name = next(g for g in m.groups() if g)
                         if name not in GIVEN:
                             reads.setdefault(name, f"{rel}:{i}")
-    return reads, sets, n_code, real
+    return reads, sets, n_code, real, big
 
 
 def sample(today: str, days: int) -> int:
@@ -279,10 +304,13 @@ def main(argv=None) -> int:
         bad |= label != "PROVEN LIVE" or bool(why)
         print(f"{label:<14} {r.get('item') or '(no name)'} (line {n})" + "".join(f"\n               - {w}" for w in why))
     print("\nTracker: " + ", ".join(f"{v} {k}" for k, v in count.items()) + f". {len(rows)} rows read.")
-    reads, sets, n_code, real = settings(repo)
+    reads, sets, n_code, real, big = settings(repo)
     print(f"\nSETTINGS  {n_code} code files, {len(sets)} config files" + (f", {real} real .env file(s) left closed" if real else ""))
     if not n_code:
         print("  NOT CHECKED: no code file found under --repo")
+        bad = True
+    if big:
+        print("  NOT READ, over 2 MB: " + ", ".join(big))
         bad = True
     every = set().union(*sets.values()) if sets else set()
     gone = sorted(set(reads) - every)

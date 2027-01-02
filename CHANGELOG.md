@@ -2,6 +2,15 @@
 
 All notable changes to Chief Technology Officer are listed here. Versions follow semantic versioning.
 
+## v0.5.5
+
+- `truth_sweep.py` reads the name after an empty one. With `KEY_A=` and `KEY_B=` under each other in `.env.example` it did not see `KEY_B` and said it was in no config. The sample app lost one unused empty name, its output is the same.
+- It reads the names in `render.yaml` and in lists with `name` and `value`, a bare name in a compose list and settings written on one line such as `vars = { PAY_ON = "true" }`.
+- It sees settings that code takes apart: `const { PAY_ON } = process.env`.
+- A rare line sign inside a cell no longer ends the tracker. Before, every row under it was left out without a word.
+- A proof written as a Markdown link counts as a link. A path that is a folder is named and is never PROVEN LIVE.
+- The `placeholder` of a form field is no longer called a stub. A code file over 2 MB is named as not read.
+
 ## v0.5.4
 
 - The public text no longer names specific AI tools: it says any AI assistant or agent.

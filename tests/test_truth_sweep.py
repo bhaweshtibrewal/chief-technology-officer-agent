@@ -161,3 +161,59 @@ def test_a_real_env_file_is_not_opened():
         code, out = run({name: "KEY=1\nTODO\n", "a.py": "1"}, HEAD + f"a,done,{name},https://x.example/1,2026-03-20\n")
         assert code == 1 and "NO EVIDENCE" in out and "was not opened" in out and "TODO" not in out, out
     assert "PROVEN LIVE" in run({".env.example": "KEY=1\n", "a.py": "1"}, HEAD + "a,done,.env.example,https://x.example/1,2026-03-20\n")[1]
+
+
+TABLE = "| Item | Status | Path | Proof | Proof date |\n|---|---|---|---|---|\n"
+
+
+def test_a_rare_line_sign_does_not_end_the_table():
+    for sign in (" ", "\x0b", "\x0c", "\x85"):
+        out = run({"a.py": "1"}, TABLE + f"| Odd{sign}one | done | no.py | | |\n| Last | done | gone.py | | |\n", name="t.md")[1]
+        assert "2 NO EVIDENCE. 2 rows read" in out and "gone.py does not exist" in out, (sign, out)
+        assert "1 NO EVIDENCE. 1 rows read" in run({"a.py": "1"}, HEAD + f"Odd{sign}one,done,no.py,,\n")[1], sign
+
+
+def test_a_proof_written_as_a_markdown_link():
+    for proof in ("[video](https://x.example/1)", "<https://x.example/1>"):
+        out = run({"a.py": "1"}, TABLE + f"| a | done | a.py | {proof} | 2026-03-20 |\n", name="t.md")[1]
+        assert out.startswith("PROVEN LIVE") and "not a link" not in out, out
+    assert "not a link" in run({"a.py": "1"}, TABLE + "| a | done | a.py | [video](gone.mp4) | 2026-03-20 |\n", name="t.md")[1]
+
+
+def test_a_folder_is_named():
+    code, out = run({"src/a.py": "1"}, HEAD + "a,done,src,https://x.example/1,2026-03-20\n")
+    assert code == 1 and "src is a folder" in out and out.startswith("CODE ONLY"), out
+
+
+def test_the_placeholder_of_a_form_is_no_stub():
+    row = HEAD + "a,done,a.tsx,https://x.example/1,2026-03-20\n"
+    for text in ('<input placeholder="Email" />', "<input placeholder={t('mail')} />", '<p className="placeholder:text-sm placeholder-gray" />', "type P = { placeholder?: string }",
+                 "const f = { placeholder: 'Email' }", "input::placeholder { color: red }"):
+        assert "still says" not in run({"a.tsx": text + "\n"}, row)[1], text
+    for text in ("// placeholder: real price", "return 5 // placeholder", "const placeholder = 5", "// placeholder - replace", 'x = "a placeholder"', "// TODO", "placeholder text"):
+        assert "still says" in run({"a.tsx": text + "\n"}, row)[1], text
+
+
+def test_settings_in_a_list_on_one_line_and_taken_apart():
+    code = ("const { PAY_ON, MAIL_KEY: key,\n  HOST_X = 'a', small } = process.env;\nconst { VITE_A } = import.meta.env\nconst { NOT_ONE } = other;\n"
+            "const { NOT_TWO } = process.env.JSON_A;\nprocess.env.DB_URL; process.env.INLINE_A; process.env.COMPOSE_ONE")
+    out = run({"a.ts": code, "render.yaml": "    envVars:\n      - key: PAY_ON\n        value: \"true\"\n      - key: DB_URL\n        sync: false\n      - key: HOST_X\n",
+               "wrangler.toml": 'vars = { INLINE_A = "x", PAY_ON = false }\n', "compose.yml": "    environment:\n      - COMPOSE_ONE\n      - VITE_A=1\n"}, HEAD + "a,todo,,,\n")[1]
+    assert "named in no config: JSON_A (a.ts:5); MAIL_KEY (a.ts:1)\n" in out, out
+    assert "PAY_ON: on in render.yaml, off in wrangler.toml" in out and "not found in the code" not in out, out
+
+
+def test_a_file_too_big_to_read_is_named():
+    code, out = run({"a.js": "1", "big.js": " " * 2_000_001, "big.bin": " " * 2_000_001}, HEAD + "a,todo,,,\n")
+    assert code == 1 and "NOT READ, over 2 MB: big.js\n" in out, out
+
+
+def test_a_name_with_no_value_does_not_hide_the_next_one():
+    out = run({"a.js": "process.env.KEY_A+process.env.KEY_B+process.env.KEY_C", ".env.example": "KEY_A=\nKEY_B=\n\nKEY_C=\n"}, HEAD + "a,todo,,,\n")[1]
+    assert "named in no config" not in out and "not found in the code" not in out, out
+
+
+def test_a_title_in_a_workflow_is_no_setting():
+    flow = "name: DEPLOY\non: push\njobs:\n  a:\n    steps:\n      - name: BUILD\n        run: make\n      - name: PAY_ON\n        value: 'off'\n    branches:\n      - DEV\n"
+    out = run({"a.js": "process.env.PAY_ON", ".github/workflows/a.yml": flow, ".env.example": "PAY_ON=on\n"}, HEAD + "a,todo,,,\n")[1]
+    assert "not found in the code" not in out and "PAY_ON: on in .env.example, off in .github/workflows/a.yml" in out, out
